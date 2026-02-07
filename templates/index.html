@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>💰 Sajith’s Expense Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: radial-gradient(circle at top left, #0a0e27, #05071a);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #00ff88, #00d4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+
+    .month {
+      color: #b794f6;
+      font-size: 1rem;
+      margin-bottom: 25px;
+      text-align: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .top-section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: space-between;
+    }
+
+    .left-panel, .right-panel {
+      flex: 1;
+      min-width: 380px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 25px;
+    }
+
+    .balance {
+      background: linear-gradient(135deg, #00ff88, #00d4ff);
+      color: #0a0e27;
+      text-align: center;
+      font-weight: bold;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 1.3rem;
+      margin-bottom: 20px;
+      box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
+    }
+
+    .warning, .alert {
+      text-align: center;
+      font-weight: 600;
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 20px;
+    }
+
+    .warning {
+      background: rgba(255, 255, 0, 0.15);
+      border: 1px solid #ffecb5;
+      color: #fff78a;
+    }
+
+    .alert {
+      background: rgba(255, 77, 77, 0.15);
+      border: 1px solid #ff9999;
+      color: #ffb3b3;
+      animation: shake 0.5s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    form { width: 100%; margin-bottom: 20px; }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      margin: 6px 0;
+      font-size: 1rem;
+    }
+
+    input { background: rgba(255,255,255,0.1); color: #fff; }
+    button {
+      background: linear-gradient(135deg, #00ff88, #00d4ff);
+      color: #0a0e27;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, #00d4ff, #00ff88);
+    }
+
+    ul {
+      list-style: none;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    li {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .expense-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .delete-btn {
+      background: #ff4d4d;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .delete-btn:hover { background: #ff6666; transform: scale(1.05); }
+
+    .date { font-size: 12px; color: #ccc; text-align: right; }
+
+    .clear-all, .reset-all {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 30px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .clear-all {
+      background: linear-gradient(135deg, #ff4d4d, #ff6b81);
+      color: white;
+    }
+
+    .reset-all {
+      background: linear-gradient(135deg, #f39c12, #e67e22);
+      color: white;
+    }
+
+    .chart-container {
+      background: linear-gradient(145deg, rgba(0, 212, 255, 0.06), rgba(0, 255, 136, 0.04));
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 40px;
+      margin-top: 25px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .chart-container h3 {
+      font-size: 1.5rem;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, #00ff88, #00d4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #barChart { height: 360px !important; max-width: 900px; margin: 0 auto 40px; }
+    #pieChart { width: 440px !important; height: 440px !important; margin: 0 auto; }
+
+    footer {
+      margin-top: 40px;
+      color: rgba(255,255,255,0.6);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>💰 Sajith’s Expense Tracker</h1>
+  <div class="month">{{ month }}</div>
+
+  <div class="container">
+    <div class="top-section">
+      <div class="left-panel">
+        <div class="balance">Current Balance: ₹{{ balance }}</div>
+
+        {% if low_balance %}
+        <div class="warning">⚠️ Low Balance Alert: Only ₹{{ balance }} left.</div>
+        {% endif %}
+
+        {% if over_expense %}
+        <div class="alert">🚨 Over Expense Alert: You have spent more than your savings!</div>
+        <script>alert("🚨 Over Expense Alert: You have spent more than your savings!");</script>
+        {% endif %}
+
+        <form action="/add" method="POST">
+          <input type="number" name="amount" placeholder="Enter income amount" required>
+          <button type="submit">➕ Add Income</button>
+        </form>
+
+        <form action="/remove" method="POST">
+          <input type="text" name="item" placeholder="Expense name (e.g. Petrol, Rent)" required>
+          <input type="number" name="cost" placeholder="Expense amount" required>
+          <button type="submit">➖ Add Expense</button>
+        </form>
+      </div>
+
+      <div class="right-panel">
+        <ul>
+          {% for e in expenses %}
+          <li>
+            <div class="expense-header">
+              <span>💵 {{ e.item }} — ₹{{ e.cost }}</span>
+              <a href="/clear/{{ e.item }}" onclick="return confirm('Delete this expense?')">
+                <button class="delete-btn">🗑 Clear</button>
+              </a>
+            </div>
+            <div class="date">{{ e.date }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+
+        {% if expenses %}
+        <form action="/clear_all" onsubmit="return confirm('Clear all expenses?')">
+          <button class="clear-all">🧹 Clear All Expenses</button>
+        </form>
+        {% endif %}
+
+        <form action="/reset_all" onsubmit="return confirm('Are you sure you want to reset everything?')">
+          <button class="reset-all">🔄 Reset All</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      {% if not categories %}
+        <p style="color:#aaa;">📉 No expenses yet — add one to see charts!</p>
+      {% else %}
+        <h3>📊 Expense Summary</h3>
+        <canvas id="barChart"></canvas>
+        <h3 style="margin-top:30px;">💸 Expense Breakdown</h3>
+        <canvas id="pieChart"></canvas>
+      {% endif %}
+    </div>
+
+    <footer>This website is created by Sajith MT as a micro-project</footer>
+  </div>
+
+  <script>
+    const categories = {{ (categories or []) | tojson }};
+    const values = {{ (values or []) | tojson }};
+
+    if (categories.length > 0 && values.length > 0) {
+      const palette = ['#00ff88', '#00d4ff', '#ffce56', '#8e44ad', '#e74c3c', '#f39c12', '#1abc9c', '#9b59b6'];
+      const colors = categories.map((_, i) => palette[i % palette.length]);
+      const totalExpense = values.reduce((a, b) => a + b, 0);
+      const maxVal = Math.max(...values);
+
+      new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+          labels: categories,
+          datasets: [{ label: 'Expenses (₹)', data: values, backgroundColor: colors, borderRadius: 8 }]
+        },
+        options: {
+          layout: { padding: { top: 40, bottom: 30 } },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: maxVal * 1.2, ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            x: { ticks: { color: '#fff' }, grid: { display: false } }
+          },
+          plugins: {
+            legend: { display: false },
+            datalabels: { anchor: 'end', align: 'end', color: '#fff', font: { weight: 'bold' }, formatter: (v) => '₹' + v }
+          },
+          maintainAspectRatio: false,
+          responsive: true
+        },
+        plugins: [ChartDataLabels]
+      });
+
+      const ctx = document.getElementById('pieChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: categories,
+          datasets: [{ data: values, backgroundColor: colors, borderColor: '#0a0e27', borderWidth: 2 }]
+        },
+        options: {
+          cutout: '55%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#fff', font: { size: 14 } } },
+            datalabels: {
+              color: '#fff',
+              font: { weight: 'bold', size: 13 },
+              formatter: (value, ctx) => {
+                const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                const pct = ((value / total) * 100).toFixed(1);
+                return `₹${value}\n${pct}%`;
+              }
+            }
+          },
+          maintainAspectRatio: true,
+          responsive: true
+        },
+        plugins: [
+          ChartDataLabels,
+          {
+            id: 'centerText',
+            afterDraw(chart) {
+              const { ctx, chartArea: { width, height } } = chart;
+              ctx.save();
+              ctx.font = '600 18px Poppins';
+              ctx.fillStyle = '#00ffcc';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('Total ₹' + totalExpense, width / 2, height / 2);
+              ctx.restore();
+            }
+          }
+        ]
+      });
+    }
+  </script>
+</body>
+</html>
